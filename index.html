@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PeerJS Chat</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        #chat-container { width: 350px; height: 400px; background: white; border: 1px solid #ccc; overflow-y: auto; padding: 10px; margin-bottom: 10px; border-radius: 8px; }
+        .controls { display: flex; flex-direction: column; gap: 10px; width: 350px; }
+        input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 8px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        .my-id { font-weight: bold; color: #333; margin-bottom: 10px; }
+        .msg { margin: 5px 0; padding: 5px 10px; border-radius: 5px; background: #eee; }
+        .peer-msg { background: #d1e7dd; text-align: right; }
+    </style>
+</head>
+<body>
+
+    <div class="my-id">Your ID: <span id="display-id">Connecting...</span></div>
+
+    <div id="chat-container"></div>
+
+    <div class="controls">
+        <input type="text" id="remote-id" placeholder="Paste Peer ID to connect">
+        <button onclick="connectToPeer()">Connect</button>
+        <hr>
+        <input type="text" id="message-input" placeholder="Type a message">
+        <button onclick="sendMsg()">Send Message</button>
+        <button style="background: #28a745;" onclick="copyHistory()">Copy Chat</button>
+    </div>
+
+<script>
+    const peer = new Peer(); 
+    let conn;
+
+    // Display your unique ID
+    peer.on('open', (id) => {
+        document.getElementById('display-id').innerText = id;
+    });
+
+    // Listen for incoming connections
+    peer.on('connection', (connection) => {
+        conn = connection;
+        setupChat();
+    });
+
+    // Function to start a connection
+    function connectToPeer() {
+        const id = document.getElementById('remote-id').value;
+        conn = peer.connect(id);
+        setupChat();
+    }
+
+    function setupChat() {
+        conn.on('data', (data) => {
+            appendMessage(data, 'peer-msg');
+        });
+        conn.on('open', () => {
+            appendMessage("Connected!", "msg");
+        });
+    }
+
+    function sendMsg() {
+        const msg = document.getElementById('message-input').value;
+        if (conn && conn.open) {
+            conn.send(msg);
+            appendMessage(msg, 'msg');
+            document.getElementById('message-input').value = '';
+        }
+    }
+
+    function appendMessage(text, className) {
+        const div = document.createElement('div');
+        div.className = `msg ${className}`;
+        div.innerText = text;
+        document.getElementById('chat-container').appendChild(div);
+    }
+
+    function copyHistory() {
+        const chat = document.getElementById('chat-container').innerText;
+        navigator.clipboard.writeText(chat);
+        alert("Chat copied!");
+    }
+</script>
+</body>
+</html>
